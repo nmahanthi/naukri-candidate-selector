@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naukri Candidate Selector — GitHub Pages Edition</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- Client-side document parsers (PDF, DOCX, XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">N</div>
+        <div>
+          <h1>Naukri Candidate Selector</h1>
+          <p class="brand-sub">GitHub Pages Edition (100% Browser-Side) &bull; Full-CV JD Scoring &amp; Resdex Exports</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="active-job-pill" id="activeJobBadge">No active JD saved</div>
+        <select id="savedJobsSelect" class="select-compact" title="Switch saved job"></select>
+        <button class="btn btn-ghost-light" id="openSettingsBtn" type="button">AI Key Settings</button>
+      </div>
+    </div>
+
+    <nav class="stepper" aria-label="Workflow steps">
+      <button class="step-tab active" data-tab="jdTab" type="button">
+        <span class="step-num">1</span> Job Description &amp; Criteria
+      </button>
+      <button class="step-tab" data-tab="candidatesTab" type="button">
+        <span class="step-num">2</span> Naukri Candidates <span class="badge-count" id="poolCountBadge">0</span>
+      </button>
+      <button class="step-tab" data-tab="resultsTab" type="button">
+        <span class="step-num">3</span> Selection &amp; Shortlist <span class="badge-count" id="selectedCountBadge">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="toastArea" class="toast-area" aria-live="polite"></div>
+
+    <!-- TAB 1: JOB DESCRIPTION -->
+    <section id="jdTab" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Paste or Upload Job Description</h2>
+              <p class="muted">Extract skills, responsibilities, experience, budget, location &amp; notice period in your browser.</p>
+            </div>
+            <label class="btn btn-secondary btn-sm file-btn">
+              Upload JD (.pdf/.docx/.txt)
+              <input type="file" id="jdFileInput" accept=".pdf,.docx,.txt,.md" hidden />
+            </label>
+          </div>
+
+          <div class="template-row">
+            <span class="muted small">Quick templates:</span>
+            <div id="jdTemplatesContainer" class="template-pills"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="jdTitleInput">Role Title</label>
+            <input type="text" id="jdTitleInput" placeholder="e.g. Microsoft 365 Migration Consultant" />
+          </div>
+
+          <div class="form-group">
+            <label for="jdRawInput">Job Description Text</label>
+            <textarea id="jdRawInput" rows="13" placeholder="Paste full Job Description here..."></textarea>
+          </div>
+
+          <div class="card-actions">
+            <button class="btn btn-primary" id="parseJdBtn" type="button">Extract Criteria from JD</button>
+            <button class="btn btn-secondary" id="clearJdBtn" type="button">New / Clear</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Structured Selection Criteria</h2>
+              <p class="muted">Review or add custom requirements before ranking candidates.</p>
+            </div>
+            <button class="btn btn-success" id="saveJobBtn" type="button">Save Role &amp; Next &rarr;</button>
+          </div>
+
+          <div class="form-group">
+            <label>Must-Have Skills <span class="muted small">(checked against full CV text)</span></label>
+            <div class="tag-editor" id="mustSkillsEditor"></div>
+            <div class="inline-add">
+              <input type="text" id="addMustSkillInput" placeholder="Add must-have skill (e.g. Tenant-to-Tenant Migration)" />
+              <button class="btn btn-secondary btn-sm" id="addMustSkillBtn" type="button">Add</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Nice-to-Have Skills <span class="muted small">(bonus points)</span></label>
+            <div class="tag-editor" id="niceSkillsEditor"></div>
+            <div class="inline-add">
+              <input type="text" id="addNiceSkillInput" placeholder="Add nice-to-have skill (e.g. ShareGate)" />
+              <button class="btn btn-secondary btn-sm" id="addNiceSkillBtn" type="button">Add</button>
+            </div>
+          </div>
+
+          <div class="grid-2-tight">
+            <div class="form-group">
+              <label for="minExpInput">Min Experience (Yrs)</label>
+              <input type="number" id="minExpInput" min="0" step="0.5" value="2" />
+            </div>
+            <div class="form-group">
+              <label for="maxExpInput">Max Experience (Yrs)</label>
+              <input type="number" id="maxExpInput" min="0" step="0.5" value="12" />
+            </div>
+            <div class="form-group">
+              <label for="maxNoticeInput">Max Notice Period (Days)</label>
+              <input type="number" id="maxNoticeInput" min="0" placeholder="e.g. 30 (optional)" />
+            </div>
+            <div class="form-group">
+              <label for="maxCtcInput">Max CTC Budget (LPA)</label>
+              <input type="number" id="maxCtcInput" min="0" step="0.5" placeholder="e.g. 25 (optional)" />
+            </div>
+          </div>
+
+          <div class="grid-2-tight">
+            <div class="form-group">
+              <label for="locationsInput">Preferred Locations</label>
+              <input type="text" id="locationsInput" placeholder="Bengaluru, Pune, Mumbai" />
+            </div>
+            <div class="form-group checkbox-col">
+              <label class="checkbox-label">
+                <input type="checkbox" id="remoteAllowedInput" />
+                Remote / Hybrid allowed
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-2-tight">
+            <div class="form-group">
+              <label for="selectThresholdInput">Auto-Select Threshold (&ge; Score)</label>
+              <input type="number" id="selectThresholdInput" min="0" max="100" value="70" />
+            </div>
+            <div class="form-group">
+              <label for="considerThresholdInput">Consider Threshold (&ge; Score)</label>
+              <input type="number" id="considerThresholdInput" min="0" max="100" value="48" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CANDIDATES -->
+    <section id="candidatesTab" class="tab-panel">
+      <div class="grid-3">
+        <div class="card source-card">
+          <div class="source-badge">Naukri Resdex Export</div>
+          <h3>Upload CSV / Excel Export</h3>
+          <p class="muted small">Upload candidate lists exported from Naukri Resdex (.csv, .xlsx) — parsed locally in your browser.</p>
+          <div class="dropzone" id="naukriDropzone">
+            <p>Drop Naukri <strong>.csv / .xlsx</strong> here or click to browse</p>
+            <input type="file" id="naukriExportInput" accept=".csv,.xlsx,.xlsm" multiple hidden />
+          </div>
+          <div class="template-links">
+            <button type="button" id="downloadSampleCsvBtn" class="link-btn">Download Sample CSV</button>
+          </div>
+        </div>
+
+        <div class="card source-card">
+          <div class="source-badge">Complete CV Reader</div>
+          <h3>Upload PDF / DOCX / TXT CVs</h3>
+          <p class="muted small">Reads every page of each CV in your browser and extracts skills, experience, role, and location.</p>
+          <div class="dropzone" id="resumeDropzone">
+            <p>Drop <strong>.pdf / .docx / .txt</strong> resumes here or click</p>
+            <input type="file" id="resumeFilesInput" accept=".pdf,.docx,.txt,.md" multiple hidden />
+          </div>
+          <p class="muted small">Your files never leave your browser unless you run optional AI evaluation.</p>
+        </div>
+
+        <div class="card source-card">
+          <div class="source-badge">Sample Naukri Feed</div>
+          <h3>Load Built-in Naukri Profiles</h3>
+          <p class="muted small">Load 12 realistic Indian tech &amp; M365 candidate profiles for instant testing.</p>
+          <div class="form-group">
+            <label for="naukriSearchKeywords">Filter Keywords (optional)</label>
+            <input type="text" id="naukriSearchKeywords" placeholder="e.g. Microsoft 365, Python (blank = all)" />
+          </div>
+          <div class="stack-btns">
+            <button class="btn btn-primary btn-sm" id="loadSampleNaukriBtn" type="button">Load Sample Naukri Profiles</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="card-header">
+          <div>
+            <h2>Candidate Pool (<span id="poolCountHeading">0</span>)</h2>
+            <p class="muted">Saved locally in browser storage (`localStorage`).</p>
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn btn-secondary btn-sm" id="clearPoolBtn" type="button">Clear Pool</button>
+            <button class="btn btn-success" id="runSelectionBtn" type="button">Select &amp; Rank Candidates &rarr;</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Candidate</th>
+                <th>Role &amp; Company</th>
+                <th>Exp</th>
+                <th>CTC (Curr &rarr; Exp)</th>
+                <th>Notice</th>
+                <th>Location</th>
+                <th>Key Skills</th>
+                <th>Source</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="poolTableBody">
+              <tr><td colspan="9" class="empty-cell">No candidates loaded yet. Upload a Naukri export, CVs, or click "Load Sample Naukri Profiles".</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SELECTION RESULTS -->
+    <section id="resultsTab" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card"><span class="kpi-label">Evaluated</span><strong class="kpi-val" id="kpiTotal">0</strong></div>
+        <div class="kpi-card kpi-selected"><span class="kpi-label">Selected / Shortlisted</span><strong class="kpi-val" id="kpiSelected">0</strong></div>
+        <div class="kpi-card kpi-consider"><span class="kpi-label">Consider / Hold</span><strong class="kpi-val" id="kpiConsider">0</strong></div>
+        <div class="kpi-card kpi-rejected"><span class="kpi-label">Rejected</span><strong class="kpi-val" id="kpiRejected">0</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Avg Match Score</span><strong class="kpi-val" id="kpiAvgScore">0%</strong></div>
+      </div>
+
+      <div class="card mt-20">
+        <div class="filter-bar">
+          <div class="pill-group" id="decisionFilterPills">
+            <button class="filter-pill active" data-filter="all" type="button">All</button>
+            <button class="filter-pill" data-filter="selected" type="button">Selected</button>
+            <button class="filter-pill" data-filter="consider" type="button">Consider</button>
+            <button class="filter-pill" data-filter="rejected" type="button">Rejected</button>
+          </div>
+
+          <div class="filter-inputs">
+            <input type="search" id="resultSearchInput" placeholder="Search name, skill, city, company..." />
+            <input type="number" id="minScoreFilter" min="0" max="100" placeholder="Min Score" class="input-sm" />
+            <input type="number" id="maxNoticeFilter" min="0" placeholder="Max Notice (d)" class="input-sm" />
+          </div>
+
+          <div class="export-actions">
+            <button class="btn btn-secondary btn-sm" id="reRunEvalBtn" type="button">Re-Score</button>
+            <button class="btn btn-primary btn-sm" id="exportSelectedXlsxBtn" type="button">Export Selected (.xlsx)</button>
+            <button class="btn btn-secondary btn-sm" id="exportAllCsvBtn" type="button">Export All (.csv)</button>
+          </div>
+        </div>
+
+        <div class="bulk-bar hidden" id="bulkActionBar">
+          <span><strong id="bulkSelectedCount">0</strong> selected</span>
+          <button class="btn btn-success btn-xs" data-bulk="selected" type="button">Mark Selected</button>
+          <button class="btn btn-warning btn-xs" data-bulk="consider" type="button">Mark Consider</button>
+          <button class="btn btn-danger btn-xs" data-bulk="rejected" type="button">Mark Rejected</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAllResultsCheckbox" /></th>
+                <th>Rank</th>
+                <th>Candidate</th>
+                <th>Match Score</th>
+                <th>Must-Have Coverage</th>
+                <th>Exp / CTC / Notice</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody">
+              <tr><td colspan="9" class="empty-cell">Run candidate selection in Step 2 to view ranked matches.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="candidateDrawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 id="drawerName">Candidate Name</h2>
+        <p id="drawerSubtitle" class="muted"></p>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="closeDrawerBtn" type="button">Close</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <div id="settingsModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Optional AI Evaluation Settings</h2>
+        <button class="btn btn-secondary btn-sm" id="closeSettingsBtn" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted small">Offline full-CV scoring runs 100% locally in your browser without any key. Optionally add a Gemini or OpenAI API key (stored only in your browser's <code>localStorage</code>) for AI interview questions and outreach drafts.</p>
+        <div class="grid-2-tight">
+          <div class="form-group">
+            <label for="settingLlmProvider">Provider</label>
+            <select id="settingLlmProvider">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="settingLlmModel">Model</label>
+            <input type="text" id="settingLlmModel" placeholder="gemini-2.5-flash" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="settingLlmKey">LLM API Key</label>
+          <input type="password" id="settingLlmKey" placeholder="Paste API key (kept in browser localStorage)" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="saveSettingsBtn" type="button">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
