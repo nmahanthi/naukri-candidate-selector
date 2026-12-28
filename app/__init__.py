@@ -1,0 +1,1 @@
+"""Naukri Candidate Selector package."""

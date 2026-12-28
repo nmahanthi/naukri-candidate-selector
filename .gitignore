@@ -1,0 +1,19 @@
+# Python & virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local runtime data & secrets (never commit uploaded CVs, DBs, or API keys)
+data/
+*.db
+*.sqlite
+*.sqlite3
+.env
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
