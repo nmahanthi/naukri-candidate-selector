@@ -31,3 +31,24 @@ Then open `http://127.0.0.1:8000` in your browser.
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+
+## Deploying from GitHub (Render / Railway / Docker)
+
+GitHub Pages only serves static sites and cannot run Python/FastAPI, so deploy directly from this GitHub repository to any Python or container host:
+
+### Option 1: Render (Free Tier via `render.yaml`)
+1. Go to [Render Dashboard](https://dashboard.render.com/) &rarr; **New +** &rarr; **Blueprint** (or **Web Service**).
+2. Connect your GitHub repo `nmahanthi/naukri-candidate-selector` (Render auto-detects `render.yaml`).
+3. Click **Apply** — Render installs `requirements.txt`, starts `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and checks `/api/health`.
+4. *(Optional)* Add `LLM_API_KEY` (`LLM_PROVIDER=gemini`) or Naukri Resdex credentials under **Environment**.
+
+### Option 2: Railway (`Procfile` / `Dockerfile`)
+1. In [Railway](https://railway.app/), choose **New Project &rarr; Deploy from GitHub repo** and select `nmahanthi/naukri-candidate-selector`.
+2. Railway automatically uses the `Dockerfile` or `Procfile` and exposes a public URL.
+
+### Option 3: Local or Cloud Docker
+```bash
+docker build -t naukri-candidate-selector .
+docker run -p 8000:8000 naukri-candidate-selector
+```
+
