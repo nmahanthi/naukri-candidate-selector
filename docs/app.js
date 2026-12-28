@@ -243,8 +243,9 @@
 
   function saveJob(moveNext) {
     const job = readJobFromForm();
-    if (!job.raw_jd && !job.must_have_skills.length) {
-      showToast("Enter a Job Description or at least one must-have skill.", "error");
+    if (!job.must_have_skills.length && !job.nice_to_have_skills.length) {
+      showToast("Add at least one Must-Have or Nice-to-Have skill (or click 'Extract Criteria from JD') before scoring.", "error");
+      switchTab("jdTab");
       return null;
     }
     const idx = state.jobs.findIndex((j) => j.id === job.id);
@@ -310,6 +311,11 @@
 
   // ---------- Evaluation ----------
   function runSelection() {
+    if (!state.mustSkills.length && !state.niceSkills.length) {
+      showToast("Add at least one Must-Have or Nice-to-Have skill (or click 'Extract Criteria from JD') before scoring.", "error");
+      switchTab("jdTab");
+      return;
+    }
     const job = saveJob(false);
     if (!job) return;
     if (!state.candidates.length) { showToast("Load or upload candidates first.", "error"); return; }

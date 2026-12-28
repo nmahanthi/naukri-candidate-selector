@@ -459,7 +459,7 @@
 
   function scoreSkills(required, candSkillsSet, candTextLower) {
     const reqList = deduplicateSkills(required);
-    if (!reqList.length) return { score: 100, matched: [], missing: [] };
+    if (!reqList.length) return { score: 0, matched: [], missing: [] };
     const candStems = new Set([
       ...meaningfulStems(candTextLower),
       ...[...candSkillsSet].flatMap((s) => meaningfulStems(s)),
@@ -555,7 +555,7 @@
         respScores.push(rScore);
         jdEvidence.push({ requirement: req, category: "responsibility", status, score: rScore, evidence: lineMatches.slice(0, 2).map((x) => x.ln) });
       }
-      const respScore = respScores.length ? Math.round((respScores.reduce((a, b) => a + b, 0) / respScores.length) * 10) / 10 : 100;
+      const respScore = respScores.length ? Math.round((respScores.reduce((a, b) => a + b, 0) / respScores.length) * 10) / 10 : 0;
 
       // Experience
       let expScore = 50, expReason = null, expRisk = "Total experience not mentioned in profile";
@@ -575,7 +575,7 @@
       }
 
       // Location
-      let locScore = 100, locReason = null, locRisk = null;
+      let locScore = 0, locReason = null, locRisk = null;
       if (job.preferred_locations && job.preferred_locations.length) {
         const targets = new Set(job.preferred_locations.map(normalizeLocation));
         const curr = normalizeLocation(candidate.current_location || "");
@@ -603,7 +603,7 @@
       }
 
       // CTC
-      let ctcScore = 100, ctcReason = null, ctcRisk = null;
+      let ctcScore = 0, ctcReason = null, ctcRisk = null;
       if (job.max_ctc_lpa !== null && job.max_ctc_lpa !== undefined) {
         const est = candidate.expected_ctc_lpa ?? (candidate.current_ctc_lpa != null ? Math.round(candidate.current_ctc_lpa * 12.5) / 10 : null);
         if (est === null) { ctcScore = 60; ctcRisk = "CTC expectation not disclosed"; }

@@ -96,3 +96,12 @@ def test_end_to_end_api_workflow(tmp_path: Path):
     assert put_res.status_code == 200
     assert put_res.json()["has_llm_api_key"] is True
     assert put_res.json()["llm_api_key_masked"] == "••••1234"
+
+    # 10. Reject evaluation when neither must-have nor nice-to-have skills are provided
+    empty_skills_job = client.post(
+        "/api/jobs",
+        json={"title": "Empty Skills Role", "raw_jd": "Some role", "must_have_skills": [], "nice_to_have_skills": []},
+    ).json()
+    bad_eval = client.post("/api/evaluate", json={"job_id": empty_skills_job["id"], "use_ai_for_top_n": 0})
+    assert bad_eval.status_code == 400
+    assert "Must-Have or Nice-to-Have" in bad_eval.json()["detail"]

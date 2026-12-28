@@ -146,7 +146,7 @@ def _score_skills(
 ) -> Tuple[float, List[str], List[str]]:
     norm_req = deduplicate_skills(required)
     if not norm_req:
-        return 100.0, [], []
+        return 0.0, [], []
 
     cand_stemmed_tokens = {
         _stem_token(t) for t in re.findall(r"[a-z0-9+#.]{2,}", cand_text_lower)
@@ -193,7 +193,7 @@ def _score_location(
     candidate: CandidateProfile, preferred_locations: List[str], remote_allowed: bool
 ) -> Tuple[float, str | None, str | None]:
     if not preferred_locations:
-        return 100.0, None, None
+        return 0.0, None, None
 
     target_locs = {normalize_location(loc) for loc in preferred_locations if loc.strip()}
     curr = normalize_location(candidate.current_location or "")
@@ -240,7 +240,7 @@ def _score_ctc(
     candidate: CandidateProfile, max_ctc_lpa: float | None
 ) -> Tuple[float, str | None, str | None]:
     if max_ctc_lpa is None:
-        return 100.0, None, None
+        return 0.0, None, None
 
     est_ctc = candidate.expected_ctc_lpa
     if est_ctc is None and candidate.current_ctc_lpa is not None:
@@ -347,7 +347,7 @@ def _score_responsibilities_and_evidence(
     # 2. Full-CV alignment against every JD responsibility / requirement bullet
     responsibilities = job.responsibilities or extract_jd_responsibilities(job.raw_jd, job.title)
     if not responsibilities:
-        return (100.0 if not matched_must and not missing_must else round((len(matched_must) / max(len(matched_must) + len(missing_must), 1)) * 100.0, 1)), evidence_list
+        return 0.0, evidence_list
 
     resp_scores: List[float] = []
     for req in responsibilities:

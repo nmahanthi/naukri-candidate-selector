@@ -236,6 +236,11 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
         job = storage.get_job(req.job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found.")
+        if not job.must_have_skills and not job.nice_to_have_skills:
+            raise HTTPException(
+                status_code=400,
+                detail="Please add at least one Must-Have or Nice-to-Have skill before scoring candidates.",
+            )
 
         candidates = (
             storage.get_candidates_by_ids(req.candidate_ids)

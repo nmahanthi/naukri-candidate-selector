@@ -195,8 +195,9 @@ async function parseCurrentJD() {
 
 async function saveJobAndNext(moveNext = true) {
   const payload = readJobFromForm();
-  if (!payload.raw_jd && !payload.must_have_skills.length) {
-    showToast("Enter a Job Description or at least one must-have skill.", "error");
+  if (!payload.must_have_skills.length && !payload.nice_to_have_skills.length) {
+    showToast("Add at least one Must-Have or Nice-to-Have skill (or click 'Extract Criteria from JD') before scoring.", "error");
+    switchTab("jdTab");
     return null;
   }
   const saved = await apiFetch("/api/jobs", {
